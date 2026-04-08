@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detective Matemático – Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #ebebea;
+    --text: #1a1a18;
+    --text2: #6b6b68;
+    --text3: #9e9e9a;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --teal: #1D9E75;
+    --teal-bg: #E1F5EE;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 16px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 16px;
+  }
+
+  /* Summary cards */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .metric {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 2px;
+  }
+  .metric-value {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Filters */
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 12px; color: var(--text2); }
+  .filter-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .filter-btn:hover { background: var(--bg2); }
+  .filter-btn.active {
+    background: #E6F1FB;
+    color: #185FA5;
+    border-color: #B5D4F4;
+  }
+  .reset-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    border: 0.5px solid rgba(163,45,45,0.4);
+    background: transparent;
+    color: #A32D2D;
+    cursor: pointer;
+    margin-left: auto;
+    transition: background 0.15s;
+  }
+  .reset-btn:hover { background: #FCEBEB; }
+
+  /* Type sections */
+  .type-section {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .type-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--bg2);
+    cursor: pointer;
+    user-select: none;
+    gap: 10px;
+  }
+  .type-header:hover { background: var(--bg3); }
+  .type-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .arrow {
+    font-size: 9px;
+    color: var(--text3);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .arrow.open { transform: rotate(90deg); }
+  .type-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: var(--radius);
+    flex-shrink: 0;
+  }
+  .type-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .type-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .bar-wrap {
+    width: 72px;
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+
+  /* Problem rows */
+  .type-body { display: none; }
+  .type-body.open { display: block; }
+  .problem-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-top: 0.5px solid var(--border);
+    transition: background 0.1s;
+  }
+  .problem-row:hover { background: var(--bg2); }
+  .problem-check {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: var(--teal);
+    flex-shrink: 0;
+  }
+  .problem-label {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .problem-label.done {
+    text-decoration: line-through;
+    color: var(--text3);
+  }
+  .problem-page {
+    font-size: 11px;
+    color: var(--text3);
+    flex-shrink: 0;
+  }
+
+  /* Global progress bar */
+  .global-bar-wrap {
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .global-bar-fill {
+    height: 100%;
+    background: var(--teal);
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+
+  @media (max-width: 480px) {
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bar-wrap { display: none; }
+    .type-name { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🔍 Detective Matemático – Vol. 2</h1>
+<p class="subtitle">Marca los problemas que vas completando</p>
+
+<div class="summary-grid" id="summaryGrid"></div>
+<div class="global-bar-wrap"><div class="global-bar-fill" id="globalBar" style="width:0%"></div></div>
+
+<div class="filter-row">
+  <span class="filter-label">Filtrar:</span>
+  <button class="filter-btn active" onclick="setFilter('all',this)">Todos</button>
+  <button class="filter-btn" onclick="setFilter('done',this)">Realizados</button>
+  <button class="filter-btn" onclick="setFilter('pending',this)">Pendientes</button>
+  <button class="reset-btn" onclick="resetAll()">↺ Reiniciar</button>
+</div>
+
+<div id="typesList"></div>
+
+<script>
+const TYPES = [
+  { id:'CA1', name:'Cambio – adición (CA1)', color:'#185FA5', bg:'#E6F1FB', problems:[
+    {id:'p01',title:'Pinturas en la cueva de Nerja',page:10},
+    {id:'p02',title:'La pirámide de Kefrén',page:25},
+    {id:'p03',title:'Construyendo pirámides',page:28},
+    {id:'p04',title:'Los papiros del escriba',page:31},
+    {id:'p05',title:'Legiones en Itálica',page:26},
+    {id:'p06',title:'El templo de Zeus',page:40},
+    {id:'p07',title:'Construyendo la Giralda',page:48},
+    {id:'p08',title:'Columnas de la mezquita',page:53},
+    {id:'p09',title:'El zoco de Sevilla',page:54},
+    {id:'p10',title:'La expedición de Magallanes',page:62},
+    {id:'p11',title:'Pinturas del Greco en Sevilla',page:64},
+    {id:'p12',title:'Naranjos en el Real Alcázar',page:73},
+    {id:'p13',title:'Entradas para el festival',page:75},
+  ]},
+  { id:'CA2', name:'Cambio – sustracción (CA2)', color:'#993C1D', bg:'#FAECE7', problems:[
+    {id:'p14',title:'Lanzas',page:11},
+    {id:'p15',title:'Los dólmenes de Antequera',page:13},
+    {id:'p16',title:'Soldados en la Gran Muralla',page:50},
+    {id:'p17',title:'El botín de los vikingos',page:57},
+    {id:'p18',title:'El Archivo de Indias',page:68},
+    {id:'p19',title:'Olivares en Jaén',page:71},
+  ]},
+  { id:'Co1', name:'Combinación (Co1)', color:'#3B6D11', bg:'#EAF3DE', problems:[
+    {id:'p20',title:'Tribu del norte y tribu del sur',page:15},
+    {id:'p21',title:'Tesoros de faraones',page:33},
+    {id:'p22',title:'Los marineros de Colón',page:66},
+    {id:'p23',title:'Pescadores de Cádiz',page:76},
+  ]},
+  { id:'CM1', name:'Comparación (CM1)', color:'#854F0B', bg:'#FAEEDA', problems:[
+    {id:'p24',title:'Clanes (osos vs lobos)',page:20},
+    {id:'p25',title:'Torres (Giralda vs Comares)',page:51},
+    {id:'p26',title:'Midiendo torres (Torre del Oro)',page:72},
+  ]},
+  { id:'IG', name:'Igualación (IG)', color:'#533AB7', bg:'#EEEDFE', problems:[
+    {id:'p27',title:'Clanes con lanzas',page:18},
+    {id:'p28',title:'El aprendiz de escriba',page:39},
+    {id:'p29',title:'Espectadores en el teatro',page:44},
+    {id:'p30',title:'Flechas para el torneo',page:58},
+  ]},
+  { id:'MR1', name:'Multiplicación repetición (MR1)', color:'#0F6E56', bg:'#E1F5EE', problems:[
+    {id:'p31',title:'El artesano de arcos',page:12},
+    {id:'p32',title:'Antes de la gran cacería',page:17},
+    {id:'p33',title:'Recolección de bayas',page:19},
+    {id:'p34',title:'Bloques de piedra',page:23},
+    {id:'p35',title:'Tinta para el escriba',page:27},
+    {id:'p36',title:'Los soldados griegos',page:30},
+    {id:'p37',title:'Puentes romanos',page:32},
+    {id:'p38',title:'Ánforas de aceite',page:38},
+    {id:'p39',title:'Cohortes romanas',page:43},
+    {id:'p40',title:'El acueducto',page:46},
+    {id:'p41',title:'El torneo medieval',page:49},
+    {id:'p42',title:'Manuscritos antiguos',page:55},
+  ]},
+  { id:'MR', name:'Multiplicación general (MR)', color:'#3266AD', bg:'#E6F1FB', problems:[
+    {id:'p43',title:'Juegos Olímpicos',page:41},
+    {id:'p44',title:'Los escribas del faraón',page:35},
+    {id:'p45',title:'Galerías con columnas',page:61},
+    {id:'p46',title:'Cofres piratas',page:74},
+  ]},
+  { id:'MRRE', name:'Reparto equitativo (MR-RE)', color:'#993556', bg:'#FBEAF0', problems:[
+    {id:'p47',title:'Repartiendo bayas',page:22},
+    {id:'p48',title:'Transporte en barcos',page:37},
+    {id:'p49',title:'El centurión y sus denarios',page:47},
+    {id:'p50',title:'Panes en las mesas',page:59},
+    {id:'p51',title:'Cofres de especias',page:70},
+  ]},
+  { id:'Multi', name:'Multipaso / combinados', color:'#5F5E5A', bg:'#F1EFE8', problems:[
+    {id:'p52',title:'El clan de las Águilas',page:14},
+    {id:'p53',title:'Caza prehistórica',page:16},
+    {id:'p54',title:'Cazadores de mamuts',page:21},
+    {id:'p55',title:'Las vasijas del palacio',page:24},
+    {id:'p56',title:'Incendio en la Biblioteca de Alejandría',page:29},
+    {id:'p57',title:'El ahorro del centurión',page:34},
+    {id:'p58',title:'Las legiones romanas',page:36},
+    {id:'p59',title:'Las estatuas griegas',page:42},
+    {id:'p60',title:'La batalla de las tres legiones',page:45},
+    {id:'p61',title:'Gárgolas',page:52},
+    {id:'p62',title:'Banquete medieval',page:56},
+    {id:'p63',title:'El granero del castillo',page:60},
+    {id:'p64',title:'Barriles de agua',page:63},
+    {id:'p65',title:'Ruta de la seda',page:65},
+    {id:'p66',title:'Expedición al Nuevo Mundo',page:67},
+    {id:'p67',title:'Cacao azteca',page:69},
+  ]},
+];
+
+const STORAGE_KEY = 'dm_v2_done';
+let done = {};
+try { done = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) {}
+let filter = 'all';
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(done)); } catch(e) {}
+}
+
+function totalAll() {
+  return TYPES.reduce((s, t) => s + t.problems.length, 0);
+}
+function totalDone() {
+  return TYPES.reduce((s, t) => s + t.problems.filter(p => done[p.id]).length, 0);
+}
+
+function renderSummary() {
+  const tot = totalAll(), nd = totalDone(), pct = tot > 0 ? Math.round(nd / tot * 100) : 0;
+  document.getElementById('summaryGrid').innerHTML =
+    card('Total', tot) + card('Realizados', nd) + card('Pendientes', tot - nd) + card('Progreso', pct + '%');
+  document.getElementById('globalBar').style.width = pct + '%';
+}
+
+function card(label, val) {
+  return `<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${val}</div></div>`;
+}
+
+function getVisible(type) {
+  return type.problems.filter(p => {
+    if (filter === 'done') return !!done[p.id];
+    if (filter === 'pending') return !done[p.id];
+    return true;
+  });
+}
+
+function renderTypes() {
+  const list = document.getElementById('typesList');
+  list.innerHTML = '';
+
+  TYPES.forEach(type => {
+    const vis = getVisible(type);
+    if (vis.length === 0) return;
+
+    const nd = type.problems.filter(p => done[p.id]).length;
+    const tot = type.problems.length;
+    const pct = tot > 0 ? Math.round(nd / tot * 100) : 0;
+    const bodyId = 'body-' + type.id;
+    const arrId = 'arr-' + type.id;
+
+    const sec = document.createElement('div');
+    sec.className = 'type-section';
+
+    sec.innerHTML = `
+      <div class="type-header" onclick="toggleSection('${bodyId}','${arrId}')">
+        <div class="type-header-left">
+          <span class="arrow" id="${arrId}">&#9658;</span>
+          <span class="type-badge" style="background:${type.bg};color:${type.color}">${type.id}</span>
+          <span class="type-name">${type.name}</span>
+        </div>
+        <div class="type-stats">
+          <span>${nd}/${tot} (${pct}%)</span>
+          <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${type.color}"></div></div>
+        </div>
+      </div>
+      <div class="type-body" id="${bodyId}"></div>`;
+
+    const body = sec.querySelector('#' + bodyId);
+    vis.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'problem-row';
+      row.innerHTML = `
+        <input type="checkbox" class="problem-check" id="chk-${p.id}" ${done[p.id] ? 'checked' : ''}>
+        <label for="chk-${p.id}" class="problem-label${done[p.id] ? ' done' : ''}">${p.title}</label>
+        <span class="problem-page">p.&nbsp;${p.page}</span>`;
+      row.querySelector('input').addEventListener('change', e => {
+        if (e.target.checked) done[p.id] = 1;
+        else delete done[p.id];
+        save();
+        renderSummary();
+        renderTypes();
+      });
+      body.appendChild(row);
+    });
+
+    list.appendChild(sec);
+  });
+}
+
+function toggleSection(bodyId, arrId) {
+  const body = document.getElementById(bodyId);
+  const arr  = document.getElementById(arrId);
+  const open = body.classList.toggle('open');
+  arr.classList.toggle('open', open);
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTypes();
+}
+
+function resetAll() {
+  if (confirm('¿Reiniciar todos los problemas marcados?')) {
+    done = {};
+    save();
+    renderSummary();
+    renderTypes();
+  }
+}
+
+renderSummary();
+renderTypes();
+</script>
+</body>
+</html>
